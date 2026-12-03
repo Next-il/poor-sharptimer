@@ -1334,18 +1334,16 @@ namespace SharpTimer
             playerTimers[slot].BonusTimerTicks = 0;
             playerTimers[slot].RespawnPos = "";
 
+            // Both move types come from the enum: a hardcoded 8 was NOCLIP before Valve dropped MOVETYPE_STEP,
+            // now it is OBSERVER, which held the player in place like a freeze.
             if (pawn.MoveType == MoveType_t.MOVETYPE_NOCLIP)
             {
-                pawn.MoveType = MoveType_t.MOVETYPE_WALK;
-                Schema.SetSchemaValue(pawn.Handle, "CBaseEntity", "m_nActualMoveType", 2); // walk
-                Utilities.SetStateChanged(pawn, "CBaseEntity", "m_MoveType");
+                SetMoveType(player, MoveType_t.MOVETYPE_WALK);
                 playerTimers[slot].IsNoclip = false;
             }
             else
             {
-                pawn.MoveType = MoveType_t.MOVETYPE_NOCLIP;
-                Schema.SetSchemaValue(pawn.Handle, "CBaseEntity", "m_nActualMoveType", 8); // noclip
-                Utilities.SetStateChanged(pawn, "CBaseEntity", "m_MoveType");
+                SetMoveType(player, MoveType_t.MOVETYPE_NOCLIP);
 
                 if (!AdminManager.PlayerHasPermissions(player, "@css/cheats"))
                     playerTimers[slot].IsNoclip = true;
