@@ -386,7 +386,7 @@ public partial class SharpTimer : BasePlugin
         var networkGameServer = networkServerService.GetIGameServer();
         networkGameServer.GetClientBySlot(player.Slot)?.ForceFullUpdate();
 
-        player.PlayerPawn.Value?.Teleport(null, player.PlayerPawn.Value.EyeAngles, null);
+        TeleportPawn(player.PlayerPawn.Value, null, player.PlayerPawn.Value?.EyeAngles.ToQAngle_t(), null);
     }
 
     private void CheckTransmit(CCheckTransmitInfoList infoList)

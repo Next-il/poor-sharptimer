@@ -90,8 +90,9 @@ namespace SharpTimer
                         value.MovementService!.DuckAmount = 0;
                     }
 
-                    player.PlayerPawn.Value!.Teleport(ReplayVector.ToVector(replayFrame.Position!),
-                        ReplayQAngle.ToQAngle(replayFrame.Rotation!), ReplayVector.ToVector(replayFrame.Speed!));
+                    // The replay plays on the watcher's own pawn: the frame's pitch goes to their view, not the model.
+                    TeleportPawn(player.PlayerPawn.Value!, ReplayVector.ToVector_t(replayFrame.Position!),
+                        ReplayQAngle.ToQAngle_t(replayFrame.Rotation!), ReplayVector.ToVector_t(replayFrame.Speed!));
 
                     var replayButtons = $"{((replayFrame.Buttons & PlayerButtons.Moveleft) != 0 ? "A" : "_")} " +
                                         $"{((replayFrame.Buttons & PlayerButtons.Forward) != 0 ? "W" : "_")} " +

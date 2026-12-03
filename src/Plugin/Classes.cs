@@ -327,6 +327,12 @@ namespace SharpTimer
         {
             return new Vector(replayVector_t.X, replayVector_t.Y, replayVector_t.Z);
         }
+
+        // Stack copy for teleports: ToVector allocates a native Vector every call, every tick of a replay.
+        public static Vector_t ToVector_t(ReplayVector replayVector_t)
+        {
+            return new Vector_t(replayVector_t.X, replayVector_t.Y, replayVector_t.Z);
+        }
     }
 
     public class ReplayQAngle
@@ -350,6 +356,11 @@ namespace SharpTimer
         public static QAngle ToQAngle(ReplayQAngle replayQAngle_t)
         {
             return new QAngle(replayQAngle_t.Pitch, replayQAngle_t.Yaw, replayQAngle_t.Roll);
+        }
+
+        public static QAngle_t ToQAngle_t(ReplayQAngle replayQAngle_t)
+        {
+            return new QAngle_t(replayQAngle_t.Pitch, replayQAngle_t.Yaw, replayQAngle_t.Roll);
         }
     }
 
