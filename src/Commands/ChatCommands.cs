@@ -1348,6 +1348,20 @@ namespace SharpTimer
                 if (!AdminManager.PlayerHasPermissions(player, "@css/cheats"))
                     playerTimers[slot].IsNoclip = true;
             }
+
+            // One console line per toggle and one a second later, so a stuck report can be read off the server console
+            LogMoveState(player, "noclip toggled");
+            AddTimer(1.0f, () => LogMoveState(player, "noclip +1s"));
+        }
+
+        void LogMoveState(CCSPlayerController player, string what)
+        {
+            if (!player.IsValid) return;
+            var p = player.PlayerPawn.Value;
+            if (p == null || !p.IsValid) return;
+
+            Console.WriteLine($"[SharpTimer] {what}: {player.PlayerName} move {(int)p.MoveType} actual {(int)p.ActualMoveType} " +
+                $"flags 0x{p.Flags:X} speed {p.AbsVelocity.Length():F0} via {(ResolveGameSetMoveType() != null ? "game SetMoveType" : "field writes")}");
         }
 
         [ConsoleCommand("css_styles", "Styles command")]

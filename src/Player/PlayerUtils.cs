@@ -17,6 +17,8 @@ using CounterStrikeSharp.API;
 using CounterStrikeSharp.API.Core;
 using CounterStrikeSharp.API.Modules.Admin;
 using CounterStrikeSharp.API.Modules.Entities.Constants;
+using CounterStrikeSharp.API.Modules.Memory;
+using CounterStrikeSharp.API.Modules.Memory.DynamicFunctions;
 using CounterStrikeSharp.API.Modules.Utils;
 using FixVectorLeak;
 using System.Diagnostics.CodeAnalysis;
@@ -835,14 +837,76 @@ namespace SharpTimer
             Utils.LogDebug($"Changed PlayerName to {player.PlayerName}");
         }
 
+        /// <summary>
+        /// Goes through the game's own CBaseEntity::SetMoveType, like CS2Fixes. That function writes m_MoveType and
+        /// then recomputes m_nActualMoveType, and only when the actual move type changes does it update the pawn's
+        /// physics and collision for it. Writing both fields by hand (what this did before, and what most plugins do)
+        /// leaves the game seeing no change, so it never updates the physics, and a noclip pawn was held in place.
+        /// Falls back to the field writes if the signature stops matching after a CS2 update.
+        /// </summary>
         static void SetMoveType(CCSPlayerController player, MoveType_t nMoveType)
         {
             if (!player.IsValid) return;
+            var pawn = player.PlayerPawn.Value;
+            if (pawn == null || !pawn.IsValid) return;
 
-            player.PlayerPawn.Value!.MoveType = nMoveType; // necessary to maintain client prediction
-            player.PlayerPawn.Value!.ActualMoveType = nMoveType;
-            Utilities.SetStateChanged(player!.Pawn.Value!, "CBaseEntity", "m_MoveType");
-            SyncNoclipFlag(player.PlayerPawn.Value!);
+            if (pawn.MoveType != nMoveType || pawn.ActualMoveType != nMoveType)
+            {
+                var gameSetMoveType = ResolveGameSetMoveType();
+                if (gameSetMoveType != null)
+                {
+                    // The game returns early when m_MoveType already holds the value, so line it up with the actual
+                    // move type first; the call puts it back and networks it.
+                    if (pawn.MoveType == nMoveType)
+                        pawn.MoveType = pawn.ActualMoveType;
+
+                    gameSetMoveType.Invoke(pawn.Handle, (int)nMoveType, (int)pawn.MoveCollide);
+                }
+                else
+                {
+                    pawn.MoveType = nMoveType; // necessary to maintain client prediction
+                    pawn.ActualMoveType = nMoveType;
+                    Utilities.SetStateChanged(pawn, "CBaseEntity", "m_MoveType");
+                }
+            }
+
+            SyncNoclipFlag(pawn);
+        }
+
+        // Linux signature from CS2Fixes gamedata (updated for the 2026-11-04 CS2 update), checked against the live
+        // libserver.so of 2026-11-23: exactly one match. "CBaseEntity_SetMoveType" in any loaded gamedata wins.
+        const string SetMoveTypeSignature = "55 48 89 E5 41 57 49 89 FF 41 56 41 55 41 54 53 89 D3 48 81 EC ? ? ? ? 40 38 B7";
+        static MemoryFunctionVoid<nint, int, int>? gameSetMoveType;
+        static bool gameSetMoveTypeResolved;
+
+        static MemoryFunctionVoid<nint, int, int>? ResolveGameSetMoveType()
+        {
+            if (gameSetMoveTypeResolved)
+                return gameSetMoveType;
+
+            gameSetMoveTypeResolved = true;
+
+            string signature = SetMoveTypeSignature;
+            try
+            {
+                signature = GameData.GetSignature("CBaseEntity_SetMoveType");
+            }
+            catch
+            {
+                // not in any gamedata json, use the built-in one
+            }
+
+            try
+            {
+                gameSetMoveType = new MemoryFunctionVoid<nint, int, int>(signature);
+            }
+            catch (Exception ex)
+            {
+                Instance.Utils.LogError($"CBaseEntity_SetMoveType signature not found, noclip falls back to writing the move type fields (may hold the player in place): {ex.Message}");
+                gameSetMoveType = null;
+            }
+
+            return gameSetMoveType;
         }
 
         /// <summary>
