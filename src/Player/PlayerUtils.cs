@@ -841,7 +841,7 @@ namespace SharpTimer
         /// Goes through the game's own CBaseEntity::SetMoveType, like CS2Fixes. That function writes m_MoveType and
         /// then recomputes m_nActualMoveType, and only when the actual move type changes does it update the pawn's
         /// physics and collision for it. Writing both fields by hand (what this did before, and what most plugins do)
-        /// leaves the game seeing no change, so it never updates the physics, and a noclip pawn was held in place.
+        /// leaves the game seeing no change, so it never runs that update.
         /// Falls back to the field writes if the signature stops matching after a CS2 update.
         /// </summary>
         static void SetMoveType(CCSPlayerController player, MoveType_t nMoveType)
@@ -910,9 +910,8 @@ namespace SharpTimer
         }
 
         /// <summary>
-        /// Bit 3 of m_fFlags, unnamed in the SDK and in CounterStrikeSharp. The game's own noclip sets it, and since
-        /// the AG2 update a pawn with the noclip move type but without this bit is held in place (/nc acted like a
-        /// freeze). cs2kz-metamod keeps it set on every move for the same reason.
+        /// Bit 3 of m_fFlags, unnamed in the SDK and in CounterStrikeSharp. cs2kz-metamod keeps it set while a player
+        /// noclips (since its AG2 fixes), so this does the same.
         /// </summary>
         const uint FL_NOCLIP = 1u << 3;
 

@@ -53,9 +53,8 @@ namespace SharpTimer
                         continue;
                     }
 
-                    // Also here, for a server where the RunCommand hook did not load: noclip needs FL_NOCLIP
+                    // Also here, for a server where the RunCommand hook did not load: keep FL_NOCLIP in step
                     SyncNoclipFlag(player.PlayerPawn.Value);
-                    TraceNoclipTick(player);
 
                     if (playerTimers.TryGetValue(slot, out PlayerTimerInfo? playerTimer))
                     {

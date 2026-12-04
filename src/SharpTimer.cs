@@ -141,10 +141,7 @@ public partial class SharpTimer : BasePlugin
         try
         {
             if (isLinux)
-            {
                 RunCommand.Hook(OnRunCommandPre, HookMode.Pre);
-                RunCommand.Hook(OnRunCommandPostTrace, HookMode.Post);
-            }
         }
         catch (Exception)
         {
@@ -193,10 +190,7 @@ public partial class SharpTimer : BasePlugin
         HudUnload();
 
         if (isLinux)
-        {
             RunCommand?.Unhook(OnRunCommandPre, HookMode.Pre);
-            RunCommand?.Unhook(OnRunCommandPostTrace, HookMode.Post);
-        }
 
         StateTransition.Unhook(Hook_StateTransition, HookMode.Post);
         if (disableDamage)
@@ -234,13 +228,12 @@ public partial class SharpTimer : BasePlugin
 
         if (player == null || player.IsBot || !player.IsValid || player.IsHLTV) return HookResult.Continue;
 
-        // Before the game moves the pawn: a noclipping pawn needs FL_NOCLIP or it is held in place
+        // Before the game moves the pawn: keep FL_NOCLIP in step with the move type, as cs2kz does
         SyncNoclipFlag(player.PlayerPawn.Value);
 
         var userCmd = new CUserCmd(h.GetParam<IntPtr>(movementPtr));
         var baseCmd = userCmd.GetBaseCmd();
         var getMovementButton = userCmd.GetMovementButton();
-        TraceNoclipPre(player, userCmd, baseCmd);
 
         if (player != null && !player.IsBot && player.IsValid && !player.IsHLTV)
         {
