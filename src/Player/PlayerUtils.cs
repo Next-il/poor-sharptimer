@@ -842,6 +842,32 @@ namespace SharpTimer
             player.PlayerPawn.Value!.MoveType = nMoveType; // necessary to maintain client prediction
             player.PlayerPawn.Value!.ActualMoveType = nMoveType;
             Utilities.SetStateChanged(player!.Pawn.Value!, "CBaseEntity", "m_MoveType");
+            SyncNoclipFlag(player.PlayerPawn.Value!);
+        }
+
+        /// <summary>
+        /// Bit 3 of m_fFlags, unnamed in the SDK and in CounterStrikeSharp. The game's own noclip sets it, and since
+        /// the AG2 update a pawn with the noclip move type but without this bit is held in place (/nc acted like a
+        /// freeze). cs2kz-metamod keeps it set on every move for the same reason.
+        /// </summary>
+        const uint FL_NOCLIP = 1u << 3;
+
+        /// <summary>
+        /// Keeps FL_NOCLIP in step with the move type: set while the pawn is in noclip, cleared once anything puts it
+        /// back to walking (!nc again, !r, a respawn). Called on every move, so it also repairs the bit if the game
+        /// drops it.
+        /// </summary>
+        static void SyncNoclipFlag(CCSPlayerPawn? pawn)
+        {
+            if (pawn == null || !pawn.IsValid) return;
+
+            bool noclip = pawn.MoveType == MoveType_t.MOVETYPE_NOCLIP || pawn.ActualMoveType == MoveType_t.MOVETYPE_NOCLIP;
+            bool flagged = (pawn.Flags & FL_NOCLIP) != 0;
+            if (noclip == flagged) return;
+
+            if (noclip) pawn.Flags |= FL_NOCLIP;
+            else pawn.Flags &= ~FL_NOCLIP;
+            Utilities.SetStateChanged(pawn, "CBaseEntity", "m_fFlags");
         }
 
         public string GetRankColorForChat(CCSPlayerController player)

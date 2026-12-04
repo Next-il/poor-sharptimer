@@ -228,6 +228,9 @@ public partial class SharpTimer : BasePlugin
 
         if (player == null || player.IsBot || !player.IsValid || player.IsHLTV) return HookResult.Continue;
 
+        // Before the game moves the pawn: a noclipping pawn needs FL_NOCLIP or it is held in place
+        SyncNoclipFlag(player.PlayerPawn.Value);
+
         var userCmd = new CUserCmd(h.GetParam<IntPtr>(movementPtr));
         var baseCmd = userCmd.GetBaseCmd();
         var getMovementButton = userCmd.GetMovementButton();

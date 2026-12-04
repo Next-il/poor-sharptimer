@@ -53,6 +53,9 @@ namespace SharpTimer
                         continue;
                     }
 
+                    // Also here, for a server where the RunCommand hook did not load: noclip needs FL_NOCLIP
+                    SyncNoclipFlag(player.PlayerPawn.Value);
+
                     if (playerTimers.TryGetValue(slot, out PlayerTimerInfo? playerTimer))
                     {
                         if (playerTimer.IsAddingStartZone || playerTimer.IsAddingEndZone || playerTimer.IsAddingBonusStartZone || playerTimer.IsAddingBonusEndZone)
