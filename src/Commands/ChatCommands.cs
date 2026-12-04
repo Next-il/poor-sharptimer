@@ -1351,6 +1351,7 @@ namespace SharpTimer
 
             // One console line per toggle and one a second later, so a stuck report can be read off the server console
             LogMoveState(player, "noclip toggled");
+            StartNoclipTrace(player);
             AddTimer(1.0f, () => LogMoveState(player, "noclip +1s"));
         }
 
